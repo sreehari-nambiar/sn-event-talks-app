@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Pulse - Live Updates & Sharing</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Custom Style Sheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="logo-area">
+                <div class="logo-icon">
+                    <i class="fa-solid fa-square-poll-vertical"></i>
+                    <div class="pulse-ring"></div>
+                </div>
+                <div class="logo-text">
+                    <h1>BigQuery <span>Release Pulse</span></h1>
+                    <p class="subtitle">Stay updated with Google Cloud BigQuery releases</p>
+                </div>
+            </div>
+            
+            <div class="header-actions">
+                <div class="status-indicator">
+                    <span id="connection-dot" class="dot online"></span>
+                    <span id="connection-text" class="status-text">Connected</span>
+                </div>
+                <button id="refresh-btn" class="btn btn-primary" title="Refresh Release Notes">
+                    <i id="refresh-icon" class="fa-solid fa-arrows-rotate"></i>
+                    <span>Refresh</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Workspace -->
+        <main class="app-content">
+            <!-- Sidebar / Control Panel -->
+            <section class="control-panel">
+                <!-- Search & Filters -->
+                <div class="panel-section search-filter-section">
+                    <h2><i class="fa-solid fa-sliders"></i> Filter Notes</h2>
+                    <div class="search-box">
+                        <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                        <input type="text" id="search-input" placeholder="Search updates...">
+                        <button id="clear-search" class="clear-btn" style="display: none;">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                    
+                    <div class="filter-pills-container">
+                        <button class="filter-pill active" data-type="all">All</button>
+                        <button class="filter-pill" data-type="feature"><span class="badge badge-feature"></span> Features</button>
+                        <button class="filter-pill" data-type="issue"><span class="badge badge-issue"></span> Issues</button>
+                        <button class="filter-pill" data-type="deprecated"><span class="badge badge-deprecated"></span> Deprecations</button>
+                        <button class="filter-pill" data-type="general"><span class="badge badge-general"></span> General</button>
+                    </div>
+                </div>
+
+                <!-- Tweet Composer -->
+                <div class="panel-section tweet-composer-section">
+                    <h2><i class="fa-brands fa-x-twitter"></i> Tweet Composer</h2>
+                    
+                    <div id="no-selection-msg" class="empty-state-composer">
+                        <div class="composer-icon-wrapper">
+                            <i class="fa-solid fa-hand-pointer animate-bounce"></i>
+                        </div>
+                        <p>Select any release note on the timeline to compose a Tweet about it.</p>
+                    </div>
+                    
+                    <div id="composer-active" class="composer-form" style="display: none;">
+                        <div class="composer-meta">
+                            <span id="composer-update-type" class="update-type-badge">Feature</span>
+                            <span id="composer-update-date" class="update-date">June 15, 2026</span>
+                        </div>
+                        
+                        <div class="tweet-box-container">
+                            <div class="tweet-user-profile">
+                                <div class="avatar-placeholder">BQ</div>
+                                <div class="user-details">
+                                    <span class="display-name">Cloud Explorer</span>
+                                    <span class="username">@bq_reader</span>
+                                </div>
+                            </div>
+                            
+                            <textarea id="tweet-textarea" rows="6" maxlength="500" placeholder="What's happening?"></textarea>
+                            
+                            <div class="tweet-footer">
+                                <div class="tweet-links-warning" id="tweet-links-warning" style="display: none;">
+                                    <i class="fa-solid fa-triangle-exclamation"></i> Link is included
+                                </div>
+                                <div class="character-counter-group">
+                                    <svg class="progress-ring" width="30" height="30">
+                                        <circle class="progress-ring__circle-bg" stroke="#1d2d44" stroke-width="3" fill="transparent" r="12" cx="15" cy="15"/>
+                                        <circle id="progress-ring-circle" class="progress-ring__circle" stroke="#1d9bf0" stroke-width="3" fill="transparent" r="12" cx="15" cy="15"/>
+                                    </svg>
+                                    <span id="char-counter">280</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="composer-actions">
+                            <button id="copy-tweet-btn" class="btn btn-secondary" title="Copy text to clipboard">
+                                <i class="fa-regular fa-copy"></i> Copy Text
+                            </button>
+                            <button id="tweet-btn" class="btn btn-twitter">
+                                <i class="fa-brands fa-x-twitter"></i> Post to X
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Main Timeline Area -->
+            <section class="timeline-container">
+                <div class="timeline-header">
+                    <div class="stats">
+                        Showing <span id="visible-count">0</span> of <span id="total-count">0</span> updates
+                    </div>
+                    <div class="feed-source-info">
+                        Last synced: <span id="last-synced-time">Never</span>
+                    </div>
+                </div>
+
+                <div id="loading-state" class="timeline-state">
+                    <div class="spinner-large"></div>
+                    <p>Fetching BigQuery release notes...</p>
+                </div>
+
+                <div id="error-state" class="timeline-state" style="display: none;">
+                    <i class="fa-solid fa-triangle-exclamation error-icon"></i>
+                    <p id="error-message">Could not fetch updates from server.</p>
+                    <button id="retry-btn" class="btn btn-secondary mt-1">
+                        <i class="fa-solid fa-arrows-rotate"></i> Retry
+                    </button>
+                </div>
+
+                <div id="empty-state" class="timeline-state" style="display: none;">
+                    <i class="fa-regular fa-folder-open empty-icon"></i>
+                    <p>No release notes found matching your search criteria.</p>
+                </div>
+
+                <div id="timeline-list" class="timeline" style="display: none;">
+                    <!-- Timeline items will be injected here dynamically -->
+                </div>
+            </section>
+        </main>
+        
+        <!-- Footer -->
+        <footer class="app-footer">
+            <p>BigQuery Release Pulse &copy; 2026. Data fetched from the official <a href="https://docs.cloud.google.com/feeds/bigquery-release-notes.xml" target="_blank" rel="noopener">Google Cloud BigQuery RSS feed</a>.</p>
+        </footer>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="toast">
+        <i class="fa-solid fa-check-circle toast-icon"></i>
+        <span id="toast-message">Copied to clipboard!</span>
+    </div>
+
+    <!-- Inject JS file -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
